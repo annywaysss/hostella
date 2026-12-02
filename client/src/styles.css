@@ -1,0 +1,66 @@
+:root {
+  --bg: #f4f6fb;
+  --card: #fff;
+  --text: #1c2333;
+  --muted: #6b7385;
+  --primary: #3b5bdb;
+  --border: #e2e6f0;
+  --danger: #e03131;
+  --warn: #f08c00;
+  --ok: #2f9e44;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+.app { max-width: 980px; margin: 0 auto; padding: 0 16px 48px; }
+.center { min-height: 100vh; display: grid; place-items: center; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; flex-wrap: wrap; gap: 8px; }
+.topbar h1 { font-size: 1.3rem; margin: 0; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.who em { color: var(--muted); font-style: normal; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; }
+.tab { background: none; color: var(--muted); border: none; border-bottom: 3px solid transparent; padding: 10px 14px; border-radius: 0; }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; display: block; }
+.item { border-left: 4px solid var(--border); }
+.p-urgent { border-left-color: var(--danger); }
+.p-high { border-left-color: var(--warn); }
+.login { width: 340px; display: flex; flex-direction: column; gap: 10px; }
+.login h2 { margin: 0 0 6px; text-align: center; }
+input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: #fff; margin-bottom: 8px; }
+.row input, .row select, .row .btn { margin-bottom: 0; width: auto; }
+textarea { min-height: 70px; resize: vertical; }
+label { display: block; font-size: 0.85rem; color: var(--muted); }
+input[type="checkbox"] { width: auto; margin: 0; }
+button { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font: inherit; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: wait; }
+button.ghost { background: transparent; color: var(--primary); border: 1px solid var(--border); }
+button.danger { background: var(--danger); }
+button.link { background: none; color: var(--primary); padding: 0 6px; font-size: 0.8rem; }
+.row { display: flex; align-items: center; }
+.between { justify-content: space-between; }
+.gap { gap: 8px; margin-top: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.8rem; }
+.error { color: var(--danger); margin: 6px 0; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 0.75rem; background: #eef1f8; color: var(--muted); }
+.pill.urgent, .pill.s-overdue, .pill.s-rejected { background: #ffe3e3; color: var(--danger); }
+.pill.high { background: #fff0d6; color: var(--warn); }
+.pill.low, .pill.s-resolved, .pill.s-paid, .pill.s-approved, .pill.s-returned { background: #dff5e3; color: var(--ok); }
+.pill.s-pending, .pill.s-open { background: #e7ecff; color: var(--primary); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+ul { padding-left: 18px; margin: 8px 0; }
+.stat { text-align: center; }
+.stat-value { font-size: 1.6rem; font-weight: 700; }
+.stat.bad .stat-value { color: var(--danger); }
+.chat { height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.bubble { max-width: 80%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; }
+.bubble.bot { background: #eef1f8; align-self: flex-start; }
+.bubble.me { background: var(--primary); color: #fff; align-self: flex-end; }
+.digest { white-space: pre-wrap; font: inherit; background: #f8f9fc; padding: 10px; border-radius: 8px; }
+.notif { position: relative; }
+.badge { background: var(--danger); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 0.7rem; }
+.notif-panel { position: absolute; right: 0; top: 40px; width: 320px; max-height: 380px; overflow-y: auto; z-index: 10; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+.notif-item { padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.toast { position: fixed; bottom: 20px; right: 20px; background: #1c2333; color: #fff; padding: 12px 16px; border-radius: 10px; max-width: 300px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }

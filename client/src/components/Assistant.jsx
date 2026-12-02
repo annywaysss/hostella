@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from "react";
+import { api } from "../api.js";
+
+export default function Assistant({ staff }) {
+  const [msgs, setMsgs] = useState([
+    { from: "bot", text: "Hi! Ask me about hostel rules, mess timings, fees or outpasses." },
+  ]);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [digest, setDigest] = useState(null);
+  const endRef = useRef(null);
+
+  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
+  useEffect(() => {
+    if (staff) api.get("/assistant/weekly-summary").then((d) => setDigest(d.digest)).catch(() => {});
+  }, [staff]);
+
+  async function send(e) {
+    e.preventDefault();
+    const question = q.trim();
+    if (!question) return;
+    setQ("");
+    setMsgs((m) => [...m, { from: "me", text: question }]);
+    setBusy(true);
+    try {
+      const { answer } = await api.post("/assistant/chat", { question });
+      setMsgs((m) => [...m, { from: "bot", text: answer }]);
+    } catch (err) {
+      setMsgs((m) => [...m, { from: "bot", text: `⚠️ ${err.message}` }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      {staff && (
+        <div className="card">
+          <div className="row between">
+            <h3>Weekly digest</h3>
+            <button className="ghost" onClick={() => api.post("/assistant/weekly-summary").then((d) => setDigest(d.digest))}>
+              Generate now
+            </button>
+          </div>
+          {digest ? (
+            <>
+              <pre className="digest">{digest.text}</pre>
+              <small className="muted">Generated {new Date(digest.generatedAt).toLocaleString()} (also runs every Monday 8 AM)</small>
+            </>
+          ) : (
+            <p className="muted">No digest yet.</p>
+          )}
+        </div>
+      )}
+
+      <div className="card chat">
+        {msgs.map((m, i) => (
+          <div key={i} className={`bubble ${m.from}`}>{m.text}</div>
+        ))}
+        {busy && <div className="bubble bot">…</div>}
+        <div ref={endRef} />
+      </div>
+      <form className="row gap" onSubmit={send}>
+        <input style={{ flex: 1 }} placeholder="e.g. What time does the gate close?" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button disabled={busy}>Ask</button>
+      </form>
+    </section>
+  );
+}

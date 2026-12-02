@@ -1,0 +1,114 @@
+import crypto from "node:crypto";
+import Anthropic from "@anthropic-ai/sdk";
+import { env } from "../config/env.js";
+import { getOrSet } from "./cache.js";
+import { CATEGORIES, PRIORITIES } from "../models/Complaint.js";
+
+const client = env.anthropicKey ? new Anthropic({ apiKey: env.anthropicKey }) : null;
+export const aiEnabled = Boolean(client);
+
+const hash = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 32);
+
+async function ask(system, user, maxTokens = 400) {
+  const res = await client.messages.create({
+    model: env.aiModel,
+    max_tokens: maxTokens,
+    system,
+    messages: [{ role: "user", content: user }],
+  });
+  return res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+}
+
+/* ---------- Complaint triage ---------- */
+
+const RULES = [
+  { re: /(leak|flood|burst|no water|water)/i, category: "water" },
+  { re: /(spark|short circuit|shock|fan|light|bulb|power|electric|socket)/i, category: "electricity" },
+  { re: /(wifi|wi-fi|internet|network|router)/i, category: "wifi" },
+  { re: /(dirty|clean|garbage|smell|toilet|washroom|bathroom)/i, category: "cleaning" },
+  { re: /(bed|chair|table|cupboard|door|window|lock|furniture)/i, category: "furniture" },
+  { re: /(mess|food|meal|breakfast|lunch|dinner)/i, category: "mess" },
+  { re: /(theft|stolen|harass|ragging|fight|stranger|unsafe|fire)/i, category: "security" },
+];
+const URGENT = /(fire|spark|shock|short circuit|flood|burst|theft|harass|ragging|injur|emergency)/i;
+const HIGH = /(no water|no power|not working|broken|leak|urgent)/i;
+
+function classifyWithRules(text) {
+  const rule = RULES.find((r) => r.re.test(text));
+  const priority = URGENT.test(text) ? "urgent" : HIGH.test(text) ? "high" : "medium";
+  return {
+    category: rule?.category || "other",
+    priority,
+    summary: text.slice(0, 120),
+    classifiedBy: "rules",
+  };
+}
+
+/** Classify a complaint with Claude; fall back to keyword rules on any failure. */
+export async function classifyComplaint(title, description = "") {
+  const text = `${title}. ${description}`.trim();
+  if (!client) return classifyWithRules(text);
+
+  try {
+    return await getOrSet(`ai:classify:${hash(text)}`, 3600, async () => {
+      const out = await ask(
+        `You triage hostel maintenance complaints. Reply with ONLY compact JSON:
+{"category": one of ${JSON.stringify(CATEGORIES)}, "priority": one of ${JSON.stringify(PRIORITIES)}, "summary": "max 15 words"}.
+Use "urgent" only for safety risks (fire, sparks, flooding, harassment, theft).`,
+        text,
+        200
+      );
+      const json = JSON.parse(out.match(/\{[\s\S]*\}/)[0]);
+      if (!CATEGORIES.includes(json.category) || !PRIORITIES.includes(json.priority)) {
+        throw new Error("model returned invalid labels");
+      }
+      return { ...json, classifiedBy: "ai" };
+    });
+  } catch (e) {
+    console.error("AI classify failed, using rules:", e.message);
+    return classifyWithRules(text);
+  }
+}
+
+/* ---------- Hostel assistant chatbot ---------- */
+
+const HOSTEL_INFO = `Hostel rules and info:
+- Gate closes at 10:00 PM. Late entry needs an approved outpass.
+- Outpass: apply from the Outpass tab; warden approves or rejects. Overdue returns are flagged automatically.
+- Mess timings: breakfast 7:30-9:30, lunch 12:30-2:30, snacks 5:00-6:00, dinner 7:30-9:30.
+- Visitors allowed 4:00-7:00 PM in the common room only.
+- Monthly fee is due by the 10th. Late fees may apply.
+- Quiet hours 11:00 PM - 6:00 AM. No cooking appliances in rooms.
+- Raise maintenance issues from the Complaints tab; urgent issues are prioritised.
+- Emergency: contact the warden or security desk immediately.`;
+
+export async function hostelChat(question, context = "") {
+  if (!client) {
+    return "The AI assistant is not configured (no ANTHROPIC_API_KEY). Basics: gate closes at 10 PM, fees are due by the 10th, and you can raise complaints or outpass requests from the tabs above.";
+  }
+  const key = `ai:chat:${hash(question + context)}`;
+  return getOrSet(key, 600, () =>
+    ask(
+      `You are the friendly assistant for a college hostel. Answer briefly using ONLY the info below. If you don't know, tell the student to contact the warden.\n\n${HOSTEL_INFO}\n${context}`,
+      question,
+      400
+    )
+  );
+}
+
+/* ---------- Weekly warden digest ---------- */
+
+export async function weeklySummary(stats) {
+  const plain = `Complaints this week: ${stats.complaintsTotal} (by category: ${JSON.stringify(stats.byCategory)}). Still open: ${stats.open}. Urgent: ${stats.urgent}. Outpasses: ${stats.outpasses}, overdue: ${stats.overdue}. Fees pending: ${stats.feesPending}.`;
+  if (!client) return plain;
+  try {
+    return await ask(
+      "You write a short weekly digest for a hostel warden. 4-6 bullet points: highlight recurring problems, anything risky, and one suggested action. Plain text.",
+      plain,
+      400
+    );
+  } catch (e) {
+    console.error("AI summary failed:", e.message);
+    return plain;
+  }
+}
