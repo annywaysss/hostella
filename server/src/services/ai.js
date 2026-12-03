@@ -9,12 +9,12 @@ export const aiEnabled = Boolean(client);
 
 const hash = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 32);
 
-async function ask(system, user, maxTokens = 400) {
+async function ask(system, user, maxTokens = 400, history = []) {
   const res = await client.messages.create({
     model: env.aiModel,
     max_tokens: maxTokens,
     system,
-    messages: [{ role: "user", content: user }],
+    messages: [...history, { role: "user", content: user }],
   });
   return res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
 }
@@ -106,16 +106,20 @@ export function answerFromRules(question) {
   return "I can answer questions about gate timings, mess timings, visitors, fees, outpasses and quiet hours. For anything else, please contact the warden. (Full AI answers need an ANTHROPIC_API_KEY on the server.)";
 }
 
-export async function hostelChat(question, context = "") {
+const CHAT_SYSTEM = (context) =>
+  `You are Hostella's assistant for students living in a college hostel. You can help with ANY question: studies, coding, exams, careers, health and wellbeing, cooking, money, general knowledge, writing, and everyday life. Be clear, accurate and concise, and use short lists or code blocks when they help. If you are unsure, say so instead of guessing.
+
+For questions about THIS hostel (rules, timings, fees, mess, visitors, outpass), use the facts below and don't invent anything; if the facts don't cover it, tell the student to ask the warden. For medical, legal or emergency situations give basic safe guidance and point to a professional or the warden.
+
+${HOSTEL_INFO}
+${context}`;
+
+export async function hostelChat(question, context = "", history = []) {
   if (!client) return answerFromRules(question);
-  const key = `ai:chat:${hash(question + context)}`;
-  return getOrSet(key, 600, () =>
-    ask(
-      `You are the friendly assistant for a college hostel. Answer briefly using ONLY the info below. If you don't know, tell the student to contact the warden.\n\n${HOSTEL_INFO}\n${context}`,
-      question,
-      400
-    )
-  );
+  const run = () => ask(CHAT_SYSTEM(context), question, 900, history);
+  // Only single questions are cached; follow-ups depend on the conversation
+  if (history.length) return run();
+  return getOrSet(`ai:chat:${hash(question + context)}`, 600, run);
 }
 
 /* ---------- Weekly warden digest ---------- */

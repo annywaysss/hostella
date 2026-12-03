@@ -27,7 +27,13 @@ export default function Assistant({ staff }) {
     setMsgs((m) => [...m, { from: "me", text: question }]);
     setBusy(true);
     try {
-      const { answer } = await api.post("/assistant/chat", { question });
+      // Send recent turns so follow-up questions make sense (must start with a user turn)
+      const history = msgs
+        .filter((m) => !m.text.startsWith("⚠️"))
+        .map((m) => ({ role: m.from === "me" ? "user" : "assistant", content: m.text.slice(0, 2000) }))
+        .slice(-8);
+      while (history.length && history[0].role !== "user") history.shift();
+      const { answer } = await api.post("/assistant/chat", { question, history });
       setMsgs((m) => [...m, { from: "bot", text: answer }]);
     } catch (err) {
       setMsgs((m) => [...m, { from: "bot", text: `⚠️ ${err.message}` }]);

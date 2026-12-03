@@ -2,6 +2,23 @@
 
 A MERN-stack hostel manager with **Redis** (cache, rate limiting, queues, live notifications, OTPs), **scheduled jobs** (BullMQ), **online payments** (Razorpay), **email/SMS** delivery and **AI assistance** (Claude).
 
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React + Vite] -->|REST /api| API[Express API]
+  UI <-->|Socket.IO| API
+  API --> M[(MongoDB)]
+  API <--> R[(Redis)]
+  R --- Q[BullMQ queues]
+  Q --> W[Worker: schedules and email/SMS]
+  API -->|HMAC-verified webhook| P[Razorpay]
+  API --> AI[Claude API]
+  W --> M
+```
+
+Redis does the cache, rate limiting, JWT revocation, OTP expiry, webhook dedupe, live-notification pub/sub and the job queues.
+
 ## Features
 
 | Area | Students | Warden / Admin |
@@ -72,10 +89,10 @@ Without keys the "Pay online" button is simply hidden.
 ## AI features
 
 - **Complaint triage**: Claude assigns category + priority + one-line summary (e.g. "sparks from socket" → electricity / urgent). Falls back to keyword rules if the AI call fails or no key is set.
-- **Hostel chatbot**: answers from the hostel's rules/timings.
+- **AI assistant**: with an `ANTHROPIC_API_KEY` it answers any question (studies, coding, careers, wellbeing, everyday life), remembers the last few turns, and uses the hostel's rules for hostel questions. Without a key it answers hostel questions from keyword rules and says so for everything else. Limited to 30 questions per user per hour.
 - **Weekly digest**: summarises complaints, overdue returns and fees for the warden.
 
-All AI features work without an API key (using the rule-based fallbacks).
+Triage and the digest work without an API key (rule-based fallbacks); open-ended answers need the key.
 
 ## Screens and design
 

@@ -16,9 +16,17 @@ router.get("/status", (req, res) => res.json({ aiEnabled }));
 router.post(
   "/chat",
   rateLimit({ name: "chat", limit: 30, windowSeconds: 3600, keyFn: (r) => r.user.id }),
-  validate(z.object({ question: z.string().min(2).max(500) })),
+  validate(
+    z.object({
+      question: z.string().min(2).max(1000),
+      history: z
+        .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(2000) }))
+        .max(8)
+        .optional(),
+    })
+  ),
   asyncHandler(async (req, res) => {
-    const answer = await hostelChat(req.body.question);
+    const answer = await hostelChat(req.body.question, "", req.body.history || []);
     res.json({ answer });
   })
 );
