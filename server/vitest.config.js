@@ -1,3 +1,5 @@
+import os from "node:os";
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -23,6 +25,9 @@ export default defineConfig({
       RAZORPAY_KEY_SECRET: "secret_abc",
       RAZORPAY_WEBHOOK_SECRET: "whsec_test",
       MEAL_CUTOFF_HOURS: "3",
+      // Uploaded test photos go to a temp folder, never into the project
+      UPLOAD_DIR: path.join(os.tmpdir(), "hostella-test-uploads"),
+      MAX_UPLOAD_MB: "5",
       MONTHLY_FEE: "6500",
       NODE_ENV: "test",
     },

@@ -14,6 +14,7 @@ import notificationRoutes from "./routes/notifications.js";
 import { paymentsRouter, webhookRouter } from "./routes/payments.js";
 import messRoutes from "./routes/mess.js";
 import visitorRoutes from "./routes/visitors.js";
+import eventRoutes from "./routes/events.js";
 
 export const app = express();
 
@@ -27,6 +28,17 @@ app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 
+// Uploaded event photos. File names are random UUIDs; only real images are ever written (see services/uploads.js)
+app.use(
+  "/uploads",
+  express.static(env.uploadDir, {
+    index: false,
+    dotfiles: "deny",
+    maxAge: "7d",
+    setHeaders: (res) => res.setHeader("Cross-Origin-Resource-Policy", "cross-origin"),
+  })
+);
+
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/complaints", complaintRoutes);
@@ -34,6 +46,7 @@ app.use("/api/outpasses", outpassRoutes);
 app.use("/api/fees", feeRoutes);
 app.use("/api/payments", paymentsRouter);
 app.use("/api/mess", messRoutes);
+app.use("/api/events", eventRoutes);
 app.use("/api/visitors", visitorRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/assistant", assistantRoutes);
@@ -45,5 +58,6 @@ app.use((req, res) => res.status(404).json({ error: "Not found" }));
 app.use((err, req, res, next) => {
   console.error(err);
   if (err.name === "CastError") return res.status(400).json({ error: "Invalid id" });
+  if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
   res.status(500).json({ error: "Something went wrong" });
 });

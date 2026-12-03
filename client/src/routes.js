@@ -16,6 +16,7 @@ export const PHOTOS = {
   friends: "1582298538104-fe2e74c27f59",
   study: "1505330622279-bf7d7fc918f4",
   cozy: "1564273795917-fe399b763988",
+  party: "1513625047154-f390b1b0df20",
 };
 
 // audience: "student" | "staff" | "all"
@@ -99,6 +100,16 @@ export const PAGES = [
     photo: PHOTOS.friends,
   },
   {
+    path: "/events",
+    audience: "all",
+    label: "Events",
+    icon: "🎉",
+    title: "Events",
+    subtitle: "Parties, festivals and a gallery of past events",
+    desc: "Parties & gallery",
+    photo: PHOTOS.party,
+  },
+  {
     path: "/assistant",
     audience: "all",
     label: "AI Assistant",
@@ -109,6 +120,9 @@ export const PAGES = [
     photo: PHOTOS.study,
   },
 ];
+
+// Only the home screens open with the big photo banner; everything else gets a slim header
+export const hasBanner = (page) => page?.path === "/home" || page?.path === "/dashboard";
 
 export const pagesFor = (staff) =>
   PAGES.filter((p) => p.audience === "all" || p.audience === (staff ? "staff" : "student"));

@@ -10,6 +10,7 @@ import {
   sendRawSms,
   sendMessReminder,
   expireVisitors,
+  sendEventReminders,
 } from "./handlers.js";
 
 const handlers = {
@@ -17,6 +18,7 @@ const handlers = {
   "send-sms": sendRawSms,
   "mess-reminder": sendMessReminder,
   "expire-visitors": expireVisitors,
+  "event-reminders": sendEventReminders,
   "generate-fees": () => generateMonthlyFees(),
   "fee-reminders": sendFeeReminders,
   "overdue-outpasses": flagOverdueOutpasses,

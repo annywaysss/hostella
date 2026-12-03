@@ -19,6 +19,7 @@ export const CHANNEL_RULES = {
   complaint_urgent: ["email"],
   weekly_digest: ["email"],
   visitor_arrived: ["sms"],
+  event_reminder: ["email"],
 };
 
 /**

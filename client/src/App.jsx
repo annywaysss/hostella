@@ -14,6 +14,7 @@ import Fees from "./components/Fees.jsx";
 import Rooms from "./components/Rooms.jsx";
 import Mess from "./components/Mess.jsx";
 import Visitors from "./components/Visitors.jsx";
+import Events from "./components/Events.jsx";
 import Assistant from "./components/Assistant.jsx";
 
 const isStaff = (u) => u.role === "warden" || u.role === "admin";
@@ -91,6 +92,7 @@ export default function App() {
               <Route path="/rooms" element={<Rooms staff={staff} />} />
               <Route path="/mess" element={<Mess staff={staff} />} />
               <Route path="/visitors" element={<Visitors staff={staff} />} />
+              <Route path="/events" element={<Events staff={staff} />} />
               <Route path="/assistant" element={<Assistant staff={staff} />} />
               <Route path="*" element={<Navigate to={homePath(staff)} replace />} />
             </Route>

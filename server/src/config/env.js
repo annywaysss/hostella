@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { fileURLToPath } from "node:url";
 
 const required = ["MONGO_URI", "REDIS_URL", "JWT_SECRET"];
 for (const key of required) {
@@ -37,6 +38,10 @@ export const env = {
   twilioToken: process.env.TWILIO_AUTH_TOKEN || "",
   twilioFrom: process.env.TWILIO_FROM || "",
   defaultCountryCode: process.env.DEFAULT_COUNTRY_CODE || "+91",
+
+  // Uploaded event photos live here (gitignored). Override with UPLOAD_DIR.
+  uploadDir: process.env.UPLOAD_DIR || fileURLToPath(new URL("../../uploads", import.meta.url)),
+  maxUploadMb: Number(process.env.MAX_UPLOAD_MB) || 5,
 
   // Mess: students can skip a meal until this many hours before it starts
   mealCutoffHours: Number(process.env.MEAL_CUTOFF_HOURS) || 3,

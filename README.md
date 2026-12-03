@@ -12,6 +12,7 @@ A MERN-stack hostel manager with **Redis** (cache, rate limiting, queues, live n
 | Fees | See dues, **pay online (Razorpay)** | Generate monthly fees, mark paid (cash) |
 | Mess | Weekly menu, **skip a meal** before the cutoff | Edit menu, see today's headcount |
 | Visitors | Pre-register a visitor, get a **6-digit OTP** | Check visitors in at the gate with the OTP |
+| Events | RSVP to parties and festivals, browse the photo gallery, upload photos of past events | Create and delete events, remove any photo |
 | AI assistant | Ask hostel questions | Weekly AI digest |
 | Dashboard | – | Occupancy, open/urgent complaints, overdue returns, fees |
 | Notifications | Live push + history + email/SMS prefs | Urgent complaints, new requests, overdue students |
@@ -38,6 +39,7 @@ A MERN-stack hostel manager with **Redis** (cache, rate limiting, queues, live n
 | `weekly-summary` | Monday 08:00 | AI digest of the week for wardens |
 | `mess-reminder` | Daily 18:00 | Tells students tomorrow's menu |
 | `expire-visitors` | Every 30 min | Expires visitors who never showed up |
+| `event-reminders` | Hourly | Emails RSVP’d students about events starting within 24h (once) |
 | `deliver-notification` / `send-sms` | On demand | Email/SMS sending, retried 3× with backoff |
 
 ## Online payments (Razorpay)
@@ -77,7 +79,7 @@ All AI features work without an API key (using the rule-based fallbacks).
 
 ## Screens and design
 
-Every feature has its own screen and URL (React Router): `/home` (students) or `/dashboard` (staff), `/complaints`, `/outpass`, `/fees`, `/rooms`, `/mess`, `/visitors`, `/assistant`. A sidebar switches between them (a scrollable menu on phones), and each screen opens with a photo banner.
+Every feature has its own screen and URL (React Router): `/home` (students) or `/dashboard` (staff), `/complaints`, `/outpass`, `/fees`, `/rooms`, `/mess`, `/visitors`, `/events`, `/assistant`. A sidebar switches between them (a scrollable menu on phones). Only the home/dashboard screen has the big greeting banner; every other screen has a slim header.
 
 The look is a soft blue theme with frosted-glass cards and floating bubbles behind every screen (`Bubbles.jsx`, pure CSS, disabled automatically for people who prefer reduced motion). Screen titles, icons and banner photos are defined in one place: `client/src/routes.js`.
 
@@ -168,3 +170,7 @@ GET|DELETE /notifications
 - Push notifications (web push / FCM) as another channel
 - Browser end-to-end tests (Playwright) for the React UI
 - Deploy: container image + managed Mongo/Redis
+
+## Events and gallery
+
+Staff create events (party, festival, cultural, sports, movie...) with an optional capacity; students RSVP (capacity is enforced atomically, so the last spot can't be double-booked). Past events appear in the **Gallery**, where students (once the event has started) and staff upload photos, up to 6 per request, 5 MB each (`MAX_UPLOAD_MB`). Uploads are verified by their real file signature (JPG/PNG/GIF/WebP), stored under random names in `UPLOAD_DIR` (default `server/uploads`, git-ignored) and served from `/uploads`. Only the uploader or staff can delete a photo. API: `GET /events?when=upcoming|past`, `GET /events/gallery`, `POST/PATCH/DELETE /events`, `POST/DELETE /events/:id/rsvp`, `POST /events/:id/photos`, `DELETE /events/photos/:photoId`.

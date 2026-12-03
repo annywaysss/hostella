@@ -12,6 +12,7 @@ import { generateMonthlyFees } from "./jobs/handlers.js";
 import { classifyComplaint } from "./services/ai.js";
 import { invalidate } from "./services/cache.js";
 import MessMenu from "./models/MessMenu.js";
+import Event from "./models/Event.js";
 import { istDate, addDays } from "./utils/time.js";
 
 const PASSWORD = "password123";
@@ -89,6 +90,17 @@ async function main() {
   for (let i = 0; i < 7; i++) {
     await MessMenu.create({ date: addDays(istDate(), i), ...dishes[i % dishes.length] });
   }
+
+  // Events: two coming up and a few from the past (upload photos to the past ones from the Events screen)
+  const warden = await User.findOne({ role: "warden" });
+  const at = (days, hour) => new Date(new Date(`${addDays(istDate(), days)}T${String(hour).padStart(2, "0")}:00:00+05:30`));
+  await Event.create([
+    { title: "Freshers' Welcome Party", kind: "party", location: "Terrace", description: "Music, games and snacks to welcome the new batch.", startsAt: at(5, 19), createdBy: warden._id, capacity: 60 },
+    { title: "Movie Night", kind: "movie", location: "Common room", description: "Bring a blanket. Popcorn on us.", startsAt: at(9, 20), createdBy: warden._id },
+    { title: "Diwali Celebration", kind: "festival", location: "Courtyard", description: "Rangoli, diyas and dinner together.", startsAt: at(-20, 18), createdBy: warden._id },
+    { title: "Inter-floor Cricket Match", kind: "sports", location: "Ground", description: "2nd floor vs 3rd floor.", startsAt: at(-45, 16), createdBy: warden._id },
+    { title: "Karaoke Night", kind: "party", location: "Common room", startsAt: at(-70, 20), createdBy: warden._id },
+  ]);
 
   const fees = await generateMonthlyFees();
   console.log(`Created ${fees.created} fee records for ${fees.month}`);

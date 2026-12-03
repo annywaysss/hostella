@@ -23,6 +23,7 @@ const SCHEDULES = [
   { id: "weekly-summary", name: "weekly-summary", pattern: "0 8 * * 1" }, // Monday 08:00
   { id: "mess-reminder", name: "mess-reminder", pattern: "0 18 * * *" }, // daily 18:00
   { id: "expire-visitors", name: "expire-visitors", pattern: "*/30 * * * *" }, // every 30 min
+  { id: "event-reminders", name: "event-reminders", pattern: "0 * * * *" }, // hourly
 ];
 
 export async function registerSchedules() {

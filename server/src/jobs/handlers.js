@@ -11,6 +11,7 @@ import Visitor from "../models/Visitor.js";
 import MessMenu from "../models/MessMenu.js";
 import { emailEnabled, smsEnabled, sendEmail, sendSms } from "../services/channels.js";
 import { istDate, addDays } from "../utils/time.js";
+import Event from "../models/Event.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -203,4 +204,30 @@ export async function expireVisitors() {
   const cutoff = new Date(Date.now() - 2 * 3600 * 1000);
   const res = await Visitor.updateMany({ status: "pending", expectedAt: { $lt: cutoff } }, { status: "expired" });
   return { expired: res.modifiedCount };
+}
+
+/** Hourly: remind people who said "I'm going" once their event is less than 24h away (sent once per event). */
+export async function sendEventReminders() {
+  const now = new Date();
+  const soon = new Date(now.getTime() + 24 * 3600 * 1000);
+  const events = await Event.find({ startsAt: { $gt: now, $lte: soon }, reminderSent: false });
+
+  let reminded = 0;
+  for (const event of events) {
+    // Claim the event first so two workers can't both send the reminders
+    const claimed = await Event.findOneAndUpdate({ _id: event._id, reminderSent: false }, { reminderSent: true });
+    if (!claimed) continue;
+    const when = event.startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+    await Promise.all(
+      event.attendees.map((id) =>
+        notifyUser(id, {
+          type: "event_reminder",
+          title: `Reminder: ${event.title}`,
+          message: `Starts ${when} at ${event.location}.`,
+        })
+      )
+    );
+    reminded += event.attendees.length;
+  }
+  return { events: events.length, reminded };
 }

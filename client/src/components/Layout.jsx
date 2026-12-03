@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { PAGES, pagesFor, photo } from "../routes.js";
+import { PAGES, pagesFor, photo, hasBanner } from "../routes.js";
 import Notifications from "./Notifications.jsx";
 
 const initials = (name = "") =>
@@ -9,10 +9,10 @@ export default function Layout({ user, staff, notes, onClearNotes, onUserChange,
   const { pathname } = useLocation();
   const page = PAGES.find((p) => pathname.startsWith(p.path));
   const first = user.name.split(" ")[0];
+  const banner = hasBanner(page);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const title = page?.path === "/home" || page?.path === "/dashboard" ? `${greeting}, ${first}` : page?.title;
 
   return (
     <div className="shell">
@@ -50,12 +50,23 @@ export default function Layout({ user, staff, notes, onClearNotes, onUserChange,
       </aside>
 
       <div className="content">
-        <header className="topbar-lite">
-          <span className="crumb">{page?.label}</span>
+        {/* Slim header on every screen. The big greeting banner below is for the home screens only. */}
+        <header className="page-head">
+          {banner ? (
+            <span className="crumb">{page?.label}</span>
+          ) : (
+            <div className="page-head-text">
+              <span className="page-head-icon">{page?.icon}</span>
+              <div>
+                <h1>{page?.title}</h1>
+                <p>{page?.subtitle}</p>
+              </div>
+            </div>
+          )}
           <Notifications notes={notes} user={user} onUserChange={onUserChange} onClear={onClearNotes} />
         </header>
 
-        {page && (
+        {banner && (
           <section
             key={`banner-${page.path}`}
             className="banner"
@@ -64,7 +75,7 @@ export default function Layout({ user, staff, notes, onClearNotes, onUserChange,
             }}
           >
             <div className="banner-text">
-              <h1>{title}</h1>
+              <h1>{`${greeting}, ${first}`}</h1>
               <p>{page.subtitle}</p>
             </div>
           </section>

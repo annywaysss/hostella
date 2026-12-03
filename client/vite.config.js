@@ -8,6 +8,7 @@ export default defineConfig({
     // Forward API calls to the Express server so we don't need CORS in dev
     proxy: {
       "/api": "http://localhost:5000",
+      "/uploads": "http://localhost:5000",
       "/socket.io": { target: "http://localhost:5000", ws: true },
     },
   },
