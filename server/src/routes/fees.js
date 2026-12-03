@@ -3,7 +3,7 @@ import { z } from "zod";
 import Fee from "../models/Fee.js";
 import { requireAuth, staffOnly } from "../middleware/auth.js";
 import { validate, asyncHandler } from "../middleware/validate.js";
-import { notifyUser } from "../services/notify.js";
+import { markFeePaid } from "../services/fees.js";
 import { invalidate } from "../services/cache.js";
 import { generateMonthlyFees } from "../jobs/handlers.js";
 
@@ -43,18 +43,8 @@ router.patch(
   "/:id/pay",
   staffOnly,
   asyncHandler(async (req, res) => {
-    const fee = await Fee.findOneAndUpdate(
-      { _id: req.params.id, status: { $ne: "paid" } },
-      { status: "paid", paidAt: new Date() },
-      { new: true }
-    );
+    const fee = await markFeePaid(req.params.id, { method: "cash" });
     if (!fee) return res.status(409).json({ error: "Fee not found or already paid" });
-    await invalidate("dashboard:");
-    await notifyUser(fee.student, {
-      type: "fee_paid",
-      title: "Payment received",
-      message: `Fee for ${fee.month} (₹${fee.amount}) marked as paid.`,
-    });
     res.json({ fee });
   })
 );

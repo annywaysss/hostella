@@ -11,6 +11,8 @@ import Complaint from "./models/Complaint.js";
 import { generateMonthlyFees } from "./jobs/handlers.js";
 import { classifyComplaint } from "./services/ai.js";
 import { invalidate } from "./services/cache.js";
+import MessMenu from "./models/MessMenu.js";
+import { istDate, addDays } from "./utils/time.js";
 
 const PASSWORD = "password123";
 
@@ -19,7 +21,7 @@ async function main() {
   console.log(`Seeding ${env.mongoUri} ...`);
   await mongoose.connection.dropDatabase();
   // Only clear this app's keys, never the whole Redis database
-  for (const prefix of ["rooms:", "dashboard:", "ai:", "notif:", "revoked:", "rl:", "digest:"]) {
+  for (const prefix of ["rooms:", "dashboard:", "ai:", "notif:", "revoked:", "rl:", "digest:", "mess:", "visitor:", "rzp:"]) {
     await invalidate(prefix);
   }
 
@@ -76,6 +78,16 @@ async function main() {
       aiSummary: t.summary,
       classifiedBy: t.classifiedBy,
     });
+  }
+
+  // A week of mess menus starting today
+  const dishes = [
+    { breakfast: ["Poha", "Tea"], lunch: ["Dal", "Rice", "Roti", "Aloo gobi"], snacks: ["Samosa", "Chai"], dinner: ["Rajma", "Jeera rice", "Roti"] },
+    { breakfast: ["Idli", "Sambar"], lunch: ["Chole", "Rice", "Roti"], snacks: ["Biscuits", "Tea"], dinner: ["Paneer curry", "Roti", "Kheer"] },
+    { breakfast: ["Aloo paratha", "Curd"], lunch: ["Kadhi", "Rice", "Roti"], snacks: ["Pakora", "Chai"], dinner: ["Mixed veg", "Dal tadka", "Roti"] },
+  ];
+  for (let i = 0; i < 7; i++) {
+    await MessMenu.create({ date: addDays(istDate(), i), ...dishes[i % dishes.length] });
   }
 
   const fees = await generateMonthlyFees();

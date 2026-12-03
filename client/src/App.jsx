@@ -7,6 +7,8 @@ import Outpasses from "./components/Outpasses.jsx";
 import Fees from "./components/Fees.jsx";
 import Rooms from "./components/Rooms.jsx";
 import Assistant from "./components/Assistant.jsx";
+import Mess from "./components/Mess.jsx";
+import Visitors from "./components/Visitors.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import Notifications from "./components/Notifications.jsx";
 
@@ -64,6 +66,8 @@ export default function App() {
     ["outpass", "Outpass"],
     ["fees", "Fees"],
     ["rooms", "Rooms"],
+    ["mess", "Mess"],
+    ["visitors", "Visitors"],
     ["assistant", "AI Assistant"],
   ];
   const active = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
@@ -73,7 +77,12 @@ export default function App() {
       <header className="topbar">
         <h1>🏠 Hostel Manager</h1>
         <div className="topbar-right">
-          <Notifications notes={notes} onClear={() => api.del("/notifications").then(() => setNotes([]))} />
+          <Notifications
+            notes={notes}
+            user={user}
+            onUserChange={setUser}
+            onClear={() => api.del("/notifications").then(() => setNotes([]))}
+          />
           <span className="who">
             {user.name} <em>({user.role})</em>
             {user.room?.number && <> · Room {user.room.number}</>}
@@ -96,8 +105,10 @@ export default function App() {
         {active === "dashboard" && <Dashboard />}
         {active === "complaints" && <Complaints user={user} staff={staff} />}
         {active === "outpass" && <Outpasses staff={staff} />}
-        {active === "fees" && <Fees staff={staff} />}
+        {active === "fees" && <Fees staff={staff} user={user} />}
         {active === "rooms" && <Rooms staff={staff} />}
+        {active === "mess" && <Mess staff={staff} />}
+        {active === "visitors" && <Visitors staff={staff} />}
         {active === "assistant" && <Assistant staff={staff} />}
       </main>
 

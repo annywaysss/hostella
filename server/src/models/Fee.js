@@ -9,6 +9,9 @@ const feeSchema = new mongoose.Schema(
     status: { type: String, enum: ["pending", "paid", "overdue"], default: "pending" },
     paidAt: Date,
     lastReminderAt: Date,
+    paymentMethod: { type: String, enum: ["cash", "razorpay"] },
+    razorpayOrderId: String,
+    razorpayPaymentId: String,
   },
   { timestamps: true }
 );
