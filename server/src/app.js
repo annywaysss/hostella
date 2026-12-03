@@ -11,13 +11,19 @@ import feeRoutes from "./routes/fees.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import assistantRoutes from "./routes/assistant.js";
 import notificationRoutes from "./routes/notifications.js";
+import { paymentsRouter, webhookRouter } from "./routes/payments.js";
+import messRoutes from "./routes/mess.js";
+import visitorRoutes from "./routes/visitors.js";
 
 export const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: env.clientOrigin }));
-app.use(express.json({ limit: "100kb" }));
 app.use(morgan("dev"));
+
+// Razorpay webhook needs the raw body for signature checks, so it goes BEFORE express.json()
+app.use("/api/payments", webhookRouter);
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 
@@ -26,6 +32,9 @@ app.use("/api/rooms", roomRoutes);
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/outpasses", outpassRoutes);
 app.use("/api/fees", feeRoutes);
+app.use("/api/payments", paymentsRouter);
+app.use("/api/mess", messRoutes);
+app.use("/api/visitors", visitorRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/assistant", assistantRoutes);
 app.use("/api/notifications", notificationRoutes);

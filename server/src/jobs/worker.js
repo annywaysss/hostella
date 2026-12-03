@@ -6,9 +6,17 @@ import {
   sendFeeReminders,
   flagOverdueOutpasses,
   runWeeklySummary,
+  deliverNotification,
+  sendRawSms,
+  sendMessReminder,
+  expireVisitors,
 } from "./handlers.js";
 
 const handlers = {
+  "deliver-notification": deliverNotification,
+  "send-sms": sendRawSms,
+  "mess-reminder": sendMessReminder,
+  "expire-visitors": expireVisitors,
   "generate-fees": () => generateMonthlyFees(),
   "fee-reminders": sendFeeReminders,
   "overdue-outpasses": flagOverdueOutpasses,
@@ -27,7 +35,8 @@ export function startWorker() {
   );
 
   worker.on("completed", (job, result) => {
-    if (job.name !== "overdue-outpasses" || result?.flagged) {
+    const quiet = ["overdue-outpasses", "expire-visitors", "deliver-notification", "send-sms"];
+    if (!quiet.includes(job.name) || result?.flagged || result?.expired) {
       console.log(`[job] ${job.name} done`, result ? JSON.stringify(result).slice(0, 120) : "");
     }
   });

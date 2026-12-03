@@ -7,6 +7,10 @@ import { redis } from "../config/redis.js";
 import { notifyUser } from "../services/notify.js";
 import { weeklySummary } from "../services/ai.js";
 import { invalidate } from "../services/cache.js";
+import Visitor from "../models/Visitor.js";
+import MessMenu from "../models/MessMenu.js";
+import { emailEnabled, smsEnabled, sendEmail, sendSms } from "../services/channels.js";
+import { istDate, addDays } from "../utils/time.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -148,4 +152,55 @@ export async function runWeeklySummary() {
     });
   }
   return digest;
+}
+
+/** Email/SMS delivery for one notification. Throws on provider errors so BullMQ retries. */
+export async function deliverNotification({ channel, userId, title, message }) {
+  const user = await User.findById(userId).select("email phone prefs name");
+  if (!user) return { skipped: "no user" };
+
+  if (channel === "email") {
+    if (!emailEnabled() || !user.prefs?.email || !user.email) return { skipped: "email off" };
+    await sendEmail({ to: user.email, subject: title, text: `Hi ${user.name},\n\n${message}\n\n— Hostel Manager` });
+    return { sent: "email" };
+  }
+  if (channel === "sms") {
+    if (!smsEnabled() || !user.prefs?.sms || !user.phone) return { skipped: "sms off" };
+    await sendSms({ to: user.phone, text: `${title}: ${message}` });
+    return { sent: "sms" };
+  }
+  return { skipped: `unknown channel ${channel}` };
+}
+
+/** SMS to a raw phone number (visitor OTPs). */
+export async function sendRawSms({ to, text }) {
+  if (!smsEnabled()) return { skipped: "sms off" };
+  await sendSms({ to, text });
+  return { sent: "sms" };
+}
+
+/** 6 PM daily: tell students tomorrow's menu and remind them they can skip meals. */
+export async function sendMessReminder() {
+  const tomorrow = addDays(istDate(), 1);
+  const menu = await MessMenu.findOne({ date: tomorrow }).lean();
+  if (!menu) return { skipped: "no menu for tomorrow" };
+
+  const parts = ["breakfast", "lunch", "snacks", "dinner"]
+    .filter((m) => menu[m]?.length)
+    .map((m) => `${m}: ${menu[m].join(", ")}`);
+  if (!parts.length) return { skipped: "empty menu" };
+
+  const students = await User.find({ role: "student" }).select("_id");
+  const message = `${parts.join(" | ")}. Skip a meal from the Mess tab if you won't eat.`;
+  await Promise.all(
+    students.map((s) => notifyUser(s._id, { type: "mess_menu", title: "Tomorrow's mess menu", message }))
+  );
+  return { notified: students.length };
+}
+
+/** Pending visitors whose 2h grace window has passed are marked expired. */
+export async function expireVisitors() {
+  const cutoff = new Date(Date.now() - 2 * 3600 * 1000);
+  const res = await Visitor.updateMany({ status: "pending", expectedAt: { $lt: cutoff } }, { status: "expired" });
+  return { expired: res.modifiedCount };
 }

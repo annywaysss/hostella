@@ -9,6 +9,11 @@ const userSchema = new mongoose.Schema(
     rollNo: { type: String, trim: true },
     phone: { type: String, trim: true },
     room: { type: mongoose.Schema.Types.ObjectId, ref: "Room", default: null },
+    // Which external channels this person wants (in-app is always on)
+    prefs: {
+      email: { type: Boolean, default: true },
+      sms: { type: Boolean, default: false },
+    },
   },
   { timestamps: true }
 );

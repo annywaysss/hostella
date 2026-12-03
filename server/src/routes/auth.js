@@ -63,6 +63,26 @@ router.get(
   })
 );
 
+router.patch(
+  "/me/prefs",
+  requireAuth,
+  validate(
+    z.object({
+      email: z.boolean().optional(),
+      sms: z.boolean().optional(),
+      phone: z.string().min(7).max(20).optional(),
+    })
+  ),
+  asyncHandler(async (req, res) => {
+    const { email, sms, phone } = req.body;
+    if (email !== undefined) req.user.prefs.email = email;
+    if (sms !== undefined) req.user.prefs.sms = sms;
+    if (phone) req.user.phone = phone;
+    await req.user.save();
+    res.json({ user: req.user.toSafe() });
+  })
+);
+
 // Logout revokes the token until it would have expired anyway
 router.post(
   "/logout",

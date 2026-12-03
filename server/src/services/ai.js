@@ -28,9 +28,9 @@ const RULES = [
   { re: /(dirty|clean|garbage|smell|toilet|washroom|bathroom)/i, category: "cleaning" },
   { re: /(bed|chair|table|cupboard|door|window|lock|furniture)/i, category: "furniture" },
   { re: /(mess|food|meal|breakfast|lunch|dinner)/i, category: "mess" },
-  { re: /(theft|stolen|harass|ragging|fight|stranger|unsafe|fire)/i, category: "security" },
+  { re: /(theft|stole|stolen|steal|thief|robb|harass|ragging|fight|stranger|unsafe|fire)/i, category: "security" },
 ];
-const URGENT = /(fire|spark|shock|short circuit|flood|burst|theft|harass|ragging|injur|emergency)/i;
+const URGENT = /(fire|spark|shock|short circuit|flood|burst|theft|stole|stolen|steal|thief|robb|harass|ragging|injur|emergency)/i;
 const HIGH = /(no water|no power|not working|broken|leak|urgent)/i;
 
 function classifyWithRules(text) {
