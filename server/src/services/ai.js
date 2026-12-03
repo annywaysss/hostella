@@ -74,18 +74,40 @@ Use "urgent" only for safety risks (fire, sparks, flooding, harassment, theft).`
 
 const HOSTEL_INFO = `Hostel rules and info:
 - Gate closes at 10:00 PM. Late entry needs an approved outpass.
-- Outpass: apply from the Outpass tab; warden approves or rejects. Overdue returns are flagged automatically.
+- Outpass: apply from the Outpass screen; warden approves or rejects. Overdue returns are flagged automatically.
 - Mess timings: breakfast 7:30-9:30, lunch 12:30-2:30, snacks 5:00-6:00, dinner 7:30-9:30.
 - Visitors allowed 4:00-7:00 PM in the common room only.
 - Monthly fee is due by the 10th. Late fees may apply.
 - Quiet hours 11:00 PM - 6:00 AM. No cooking appliances in rooms.
-- Raise maintenance issues from the Complaints tab; urgent issues are prioritised.
+- Raise maintenance issues from the Complaints screen; urgent issues are prioritised.
 - Emergency: contact the warden or security desk immediately.`;
 
-export async function hostelChat(question, context = "") {
-  if (!client) {
-    return "The AI assistant is not configured (no ANTHROPIC_API_KEY). Basics: gate closes at 10 PM, fees are due by the 10th, and you can raise complaints or outpass requests from the tabs above.";
+/**
+ * No API key: answer from the hostel info by keyword matching, so the chat is still
+ * useful. Picks the rule line sharing the most words with the question.
+ */
+export function answerFromRules(question) {
+  const STOP = new Set("the and for are can how what when does you was with from this that not any all our may who why will have has get need please about tell there their its".split(" "));
+  const words = (s) =>
+    (s.toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !STOP.has(w)).map((w) => w.replace(/(ing|es|s|ed)$/, ""));
+  const asked = words(question);
+  // "visit" should match "visitors": allow prefix matches between longer words
+  const same = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
+  let best = null;
+  let bestScore = 0;
+  for (const line of HOSTEL_INFO.split("\n").filter((l) => l.startsWith("- "))) {
+    const score = words(line).filter((w) => asked.some((a) => same(a, w))).length;
+    if (score > bestScore) {
+      best = line.slice(2);
+      bestScore = score;
+    }
   }
+  if (best) return `${best}\n\n(Tip: add an ANTHROPIC_API_KEY on the server for full AI answers.)`;
+  return "I can answer questions about gate timings, mess timings, visitors, fees, outpasses and quiet hours. For anything else, please contact the warden. (Full AI answers need an ANTHROPIC_API_KEY on the server.)";
+}
+
+export async function hostelChat(question, context = "") {
+  if (!client) return answerFromRules(question);
   const key = `ai:chat:${hash(question + context)}`;
   return getOrSet(key, 600, () =>
     ask(
