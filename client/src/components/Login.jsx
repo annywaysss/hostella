@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, setToken } from "../api.js";
+import { photo, PHOTOS } from "../routes.js";
 
 export default function Login({ onLogin }) {
   const [mode, setMode] = useState("login");
@@ -29,27 +30,57 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div className="center">
-      <form className="card login" onSubmit={submit}>
-        <h2>🏠 Hostel Manager</h2>
-        {mode === "register" && (
-          <>
-            <input placeholder="Full name" value={form.name} onChange={set("name")} required />
-            <input placeholder="Roll no (optional)" value={form.rollNo} onChange={set("rollNo")} />
-          </>
-        )}
-        <input type="email" placeholder="Email" value={form.email} onChange={set("email")} required />
-        <input type="password" placeholder="Password" value={form.password} onChange={set("password")} required minLength={6} />
-        {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? "…" : mode === "login" ? "Log in" : "Create student account"}</button>
-        <p className="muted">
-          {mode === "login" ? "New student? " : "Already registered? "}
-          <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === "login" ? "register" : "login"); setError(""); }}>
-            {mode === "login" ? "Register" : "Log in"}
-          </a>
-        </p>
-        <p className="muted small">Demo (after seeding): warden@hostel.test / student1@hostel.test — password123</p>
-      </form>
+    <div className="auth">
+      <div
+        className="auth-hero"
+        style={{
+          backgroundImage: `linear-gradient(160deg, rgba(18,52,110,0.78) 0%, rgba(70,130,235,0.5) 60%, rgba(130,185,255,0.3) 100%), url(${photo(PHOTOS.campus, 1600)})`,
+        }}
+      >
+        <div className="auth-hero-inner">
+          <span className="brand-logo big">🏠</span>
+          <h1>Hostella</h1>
+          <p>Your hostel, simplified. Rooms, mess, outpasses, fees and visitors, all in one calm place.</p>
+          <div className="chips">
+            <span className="chip">🛏️ Rooms</span>
+            <span className="chip">🍛 Mess</span>
+            <span className="chip">🎒 Outpass</span>
+            <span className="chip">💳 Fees</span>
+            <span className="chip">✨ AI help</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="auth-panel">
+        <form className="card glass auth-card" onSubmit={submit}>
+          <h2>{mode === "login" ? "Welcome back 👋" : "Create your account"}</h2>
+          <p className="muted">{mode === "login" ? "Log in to continue" : "Student sign-up"}</p>
+
+          {mode === "register" && (
+            <>
+              <input placeholder="Full name" value={form.name} onChange={set("name")} required />
+              <input placeholder="Roll no (optional)" value={form.rollNo} onChange={set("rollNo")} />
+            </>
+          )}
+          <input type="email" placeholder="Email" value={form.email} onChange={set("email")} required />
+          <input type="password" placeholder="Password" value={form.password} onChange={set("password")} required minLength={6} />
+          {error && <p className="error">{error}</p>}
+          <button disabled={busy}>{busy ? "…" : mode === "login" ? "Log in" : "Create account"}</button>
+
+          <p className="muted center-text">
+            {mode === "login" ? "New student? " : "Already registered? "}
+            <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === "login" ? "register" : "login"); setError(""); }}>
+              {mode === "login" ? "Register" : "Log in"}
+            </a>
+          </p>
+          <div className="demo-box">
+            <strong>Demo logins</strong>
+            <span>warden@hostel.test</span>
+            <span>student1@hostel.test</span>
+            <small>password: password123</small>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -1,23 +1,26 @@
 import { useEffect, useState, useCallback } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { api, getToken, setToken } from "./api.js";
+import { homePath } from "./routes.js";
+import Bubbles from "./components/Bubbles.jsx";
+import Layout from "./components/Layout.jsx";
 import Login from "./components/Login.jsx";
+import Home from "./components/Home.jsx";
+import Dashboard from "./components/Dashboard.jsx";
 import Complaints from "./components/Complaints.jsx";
 import Outpasses from "./components/Outpasses.jsx";
 import Fees from "./components/Fees.jsx";
 import Rooms from "./components/Rooms.jsx";
-import Assistant from "./components/Assistant.jsx";
 import Mess from "./components/Mess.jsx";
 import Visitors from "./components/Visitors.jsx";
-import Dashboard from "./components/Dashboard.jsx";
-import Notifications from "./components/Notifications.jsx";
+import Assistant from "./components/Assistant.jsx";
 
 const isStaff = (u) => u.role === "warden" || u.role === "admin";
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(Boolean(getToken()));
-  const [tab, setTab] = useState("complaints");
   const [notes, setNotes] = useState([]);
   const [toast, setToast] = useState(null);
 
@@ -43,7 +46,7 @@ export default function App() {
       setTimeout(() => setToast(null), 4000);
     });
     return () => socket.disconnect();
-  }, [user]);
+  }, [user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = useCallback(async () => {
     try {
@@ -56,68 +59,51 @@ export default function App() {
     setNotes([]);
   }, []);
 
-  if (loading) return <div className="center">Loading…</div>;
-  if (!user) return <Login onLogin={setUser} />;
-
-  const staff = isStaff(user);
-  const tabs = [
-    ...(staff ? [["dashboard", "Dashboard"]] : []),
-    ["complaints", "Complaints"],
-    ["outpass", "Outpass"],
-    ["fees", "Fees"],
-    ["rooms", "Rooms"],
-    ["mess", "Mess"],
-    ["visitors", "Visitors"],
-    ["assistant", "AI Assistant"],
-  ];
-  const active = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
+  const staff = user ? isStaff(user) : false;
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <h1>🏠 Hostel Manager</h1>
-        <div className="topbar-right">
-          <Notifications
-            notes={notes}
-            user={user}
-            onUserChange={setUser}
-            onClear={() => api.del("/notifications").then(() => setNotes([]))}
-          />
-          <span className="who">
-            {user.name} <em>({user.role})</em>
-            {user.room?.number && <> · Room {user.room.number}</>}
-          </span>
-          <button className="ghost" onClick={logout}>
-            Log out
-          </button>
-        </div>
-      </header>
+    <BrowserRouter>
+      <Bubbles />
+      <div className="app-layer">
+        {loading ? (
+          <div className="center">Loading…</div>
+        ) : !user ? (
+          <Login onLogin={setUser} />
+        ) : (
+          <Routes>
+            <Route
+              element={
+                <Layout
+                  user={user}
+                  staff={staff}
+                  notes={notes}
+                  onUserChange={setUser}
+                  onClearNotes={() => api.del("/notifications").then(() => setNotes([]))}
+                  onLogout={logout}
+                />
+              }
+            >
+              <Route path="/home" element={staff ? <Navigate to="/dashboard" replace /> : <Home user={user} />} />
+              <Route path="/dashboard" element={staff ? <Dashboard /> : <Navigate to="/home" replace />} />
+              <Route path="/complaints" element={<Complaints staff={staff} />} />
+              <Route path="/outpass" element={<Outpasses staff={staff} />} />
+              <Route path="/fees" element={<Fees staff={staff} user={user} />} />
+              <Route path="/rooms" element={<Rooms staff={staff} />} />
+              <Route path="/mess" element={<Mess staff={staff} />} />
+              <Route path="/visitors" element={<Visitors staff={staff} />} />
+              <Route path="/assistant" element={<Assistant staff={staff} />} />
+              <Route path="*" element={<Navigate to={homePath(staff)} replace />} />
+            </Route>
+          </Routes>
+        )}
 
-      <nav className="tabs">
-        {tabs.map(([key, label]) => (
-          <button key={key} className={active === key ? "tab active" : "tab"} onClick={() => setTab(key)}>
-            {label}
-          </button>
-        ))}
-      </nav>
-
-      <main>
-        {active === "dashboard" && <Dashboard />}
-        {active === "complaints" && <Complaints user={user} staff={staff} />}
-        {active === "outpass" && <Outpasses staff={staff} />}
-        {active === "fees" && <Fees staff={staff} user={user} />}
-        {active === "rooms" && <Rooms staff={staff} />}
-        {active === "mess" && <Mess staff={staff} />}
-        {active === "visitors" && <Visitors staff={staff} />}
-        {active === "assistant" && <Assistant staff={staff} />}
-      </main>
-
-      {toast && (
-        <div className="toast">
-          <strong>{toast.title}</strong>
-          <div>{toast.message}</div>
-        </div>
-      )}
-    </div>
+        {toast && (
+          <div className="toast">
+            <strong>{toast.title}</strong>
+            <div>{toast.message}</div>
+          </div>
+        )}
+      </div>
+    </BrowserRouter>
   );
 }

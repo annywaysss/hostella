@@ -75,6 +75,14 @@ Without keys the "Pay online" button is simply hidden.
 
 All AI features work without an API key (using the rule-based fallbacks).
 
+## Screens and design
+
+Every feature has its own screen and URL (React Router): `/home` (students) or `/dashboard` (staff), `/complaints`, `/outpass`, `/fees`, `/rooms`, `/mess`, `/visitors`, `/assistant`. A sidebar switches between them (a scrollable menu on phones), and each screen opens with a photo banner.
+
+The look is a soft blue theme with frosted-glass cards and floating bubbles behind every screen (`Bubbles.jsx`, pure CSS, disabled automatically for people who prefer reduced motion). Screen titles, icons and banner photos are defined in one place: `client/src/routes.js`.
+
+Photos come from [Unsplash](https://unsplash.com/license) and are linked directly (nothing is stored in the repo). To swap one, change its id in `PHOTOS` in `routes.js`. If a photo fails to load, the blue gradient behind it still looks fine.
+
 ## Quick start
 
 Requirements: Node 22+, Docker (for Mongo + Redis).

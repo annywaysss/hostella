@@ -8,9 +8,13 @@ export default function Assistant({ staff }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [digest, setDigest] = useState(null);
-  const endRef = useRef(null);
+  const chatRef = useRef(null);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
+  // Scroll only the chat box, never the whole page
+  useEffect(() => {
+    const el = chatRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [msgs]);
   useEffect(() => {
     if (staff) api.get("/assistant/weekly-summary").then((d) => setDigest(d.digest)).catch(() => {});
   }, [staff]);
@@ -53,12 +57,11 @@ export default function Assistant({ staff }) {
         </div>
       )}
 
-      <div className="card chat">
+      <div className="card chat" ref={chatRef}>
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.from}`}>{m.text}</div>
         ))}
         {busy && <div className="bubble bot">…</div>}
-        <div ref={endRef} />
       </div>
       <form className="row gap" onSubmit={send}>
         <input style={{ flex: 1 }} placeholder="e.g. What time does the gate close?" value={q} onChange={(e) => setQ(e.target.value)} />
